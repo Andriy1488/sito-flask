@@ -1,19 +1,71 @@
 <!doctype html>
-<html>
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<title>My static Space</title>
-		<link rel="stylesheet" href="style.css" />
-	</head>
-	<body>
-		<div class="card">
-			<h1>Welcome to your static Space!</h1>
-			<p>You can modify this app directly by editing <i>index.html</i> in the Files and versions tab.</p>
-			<p>
-				Also don't forget to check the
-				<a href="https://huggingface.co/docs/hub/spaces" target="_blank">Spaces documentation</a>.
-			</p>
-		</div>
-	</body>
-</html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172846"><title>Сито — персональний фільтр новин</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172846;background:#f8f9fc;font:16px/1.55 "Segoe UI",Arial,sans-serif}a{color:inherit}header,main,footer{max-width:1040px;margin:auto;padding:0 30px}header{display:flex;align-items:center;justify-content:space-between;height:72px}.brand{display:inline-flex;gap:10px;align-items:center;color:#172846;text-decoration:none;font:bold 28px Georgia,serif}.logo{width:27px;height:24px;background:repeating-linear-gradient(0deg,#ed5a3c 0 3px,transparent 3px 6px);clip-path:polygon(0 0,100% 0,60% 100%,40% 100%)}nav a{font-weight:600;text-decoration-thickness:1px;text-underline-offset:5px}.hero{position:relative;isolation:isolate;background:#172846;color:white;border-radius:4px;overflow:hidden;padding:32px 40px 38px}.hero:after{content:"";position:absolute;z-index:-1;width:245px;height:270px;right:0;top:-28px;transform:rotate(16deg);background:radial-gradient(circle,#fd7959 0 2.8px,transparent 3.3px) 0 0/14px 14px;clip-path:polygon(0 5%,100% 0,100% 92%,37% 80%)}.hero h1{font:normal clamp(40px,6vw,70px)/1.06 Georgia,serif;letter-spacing:-.045em;margin:0 0 12px}.hero p{color:#e0e6f0;margin:0}.filters{background:white;border:1px solid #dce1e9;margin:20px 0 30px;border-radius:4px;padding:18px 24px}label{font-weight:650;display:block;margin-bottom:8px}form{display:flex;gap:10px}input,button{font:inherit}input{flex:1;min-width:0;padding:9px 13px;border:1px solid #a9b4c4;border-radius:3px;color:inherit}button{cursor:pointer;border-radius:3px}button[type=submit]{border:1px solid #172846;background:#172846;color:#fff;font-weight:650;padding:8px 20px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #d95132;outline-offset:3px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{background:#f4f6fa;color:#243b5d;border:1px solid #d7dee9;padding:3px 11px;font-size:.9rem}.chips button[aria-pressed=true]{background:#e0eaff;border-color:#5872a0}.sectionHead{display:flex;align-items:baseline;gap:13px;border-bottom:2px solid #172846;padding-bottom:7px}.sectionHead h2{font:normal 32px Georgia,serif;margin:0}.count{color:#566578}.status{font-size:.92rem;color:#536278;margin:9px 0 5px}.list{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}article{padding:17px 0 21px;border-bottom:1px solid #cbd3df}article h3{font:normal 24px/1.16 Georgia,serif;margin:8px 0}article a{text-decoration:none}article a:hover{text-decoration:underline}article p{margin:7px 0;color:#44546a}.meta{color:#5b6775;font-size:.88rem}.tag{font-size:.77rem;font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:#a4321b}.empty{grid-column:1/-1;padding:18px 0}.demo{background:#fff1d5;color:#593d11;padding:9px 14px;border-left:3px solid #c88626;margin:12px 0}.demo button{margin-left:12px;background:transparent;border:0;text-decoration:underline;color:inherit}footer{padding-top:28px;padding-bottom:20px;font-size:.88rem;color:#58687b}@media(max-width:650px){header,main,footer{padding-left:15px;padding-right:15px}.hero{padding:23px 18px}.hero:after{opacity:.2;width:32%}.filters{padding:15px}.list{grid-template-columns:1fr}.hero p{max-width:260px}form{flex-wrap:wrap}input{flex-basis:60%}button[type=submit]{padding:8px 12px}header{height:58px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/"><span class="logo" aria-hidden="true"></span>Сито</a><nav><a href="/demo">Коротке демо</a></nav></header>
+<main>
+<section class="hero"><h1>Персональна стрічка</h1><p>Обери теми, щоб зібрати новини з різних видань.</p></section>
+<div class="demo" id="demoNote" hidden><span id="step"></span><button type="button" id="control">Зупинити</button></div>
+<section class="filters"><label for="topics">Теми через кому</label><form id="filter"><input id="topics" maxlength="180" placeholder="Наприклад, технології, теніс"><button type="submit">Підібрати новини</button></form>
+<div class="chips" aria-label="Швидкий вибір тем"><button type="button">Технології</button><button type="button">Спорт</button><button type="button">Економіка</button></div></section>
+<div class="sectionHead"><h2>Добірка</h2><span class="count" id="count"></span></div><p class="status" role="status" id="status">Завантажуємо стрічку…</p><section class="list" id="results" aria-label="Знайдені новини"></section></main>
+<footer>Сито · Персональний фільтр новин</footer>
+<script>
+const byId=id=>document.getElementById(id);
+const input=byId("topics"), grid=byId("results"), demo=location.pathname==="/demo";
+let generation=0, run=0, playing=false;
+const stages=[
+ ["", "Демо 1/4 · Усі матеріали у збереженій добірці."],
+ ["технології", "Демо 2/4 · Модель відбирає матеріали про технології."],
+ ["технології, спорт", "Демо 3/4 · Додаємо спорт і бачимо обидві категорії."],
+ ["теніс", "Демо 4/4 · Звужуємо пошук до однієї теми."]
+];
+function node(tag, text, cls){const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el}
+async function update(){
+ const current=++generation;
+ const topics=input.value.trim();
+ document.querySelectorAll(".chips button").forEach(b=>b.setAttribute("aria-pressed",String(topics.toLocaleLowerCase().split(/[,;]/).map(s=>s.trim()).includes(b.textContent.toLowerCase()))));
+ byId("status").textContent="Підбираємо матеріали…";
+ try{
+  const params=new URLSearchParams({topics});if(demo)params.set("demo","1");
+  const response=await fetch("/api/news?"+params);
+  const data=await response.json();if(current!==generation)return;
+  if(!response.ok)throw Error(data.error||"Помилка сервера.");
+  grid.replaceChildren();byId("count").textContent="Матеріалів: "+data.count;
+  const notes={live:"Свіжі публікації з RSS.",archive:"RSS зараз недоступні. Показано архів за листопад 2026 року.",partial:"Частина RSS недоступна: "+data.unavailable.join(", ")+". Показано доступні матеріали.",demo:"Демонстраційна добірка · листопад 2026 року."};
+  byId("status").textContent=notes[data.mode];
+  for(const item of data.articles){
+   const card=node("article",""),heading=node("h3",""),link=node("a",item.title);
+   link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";heading.append(link);
+   const date=item.date?new Intl.DateTimeFormat("uk",{day:"numeric",month:"short",year:"numeric"}).format(new Date(item.date)):"";
+   card.append(node("div",item.category,"tag"),heading,node("div",[item.source,date].filter(Boolean).join("  ·  "),"meta"));
+   if(item.summary)card.append(node("p",item.summary));grid.append(card);
+  }
+  if(!data.count)grid.append(node("p","За цими темами збігів немає. Спробуй ширшу тему або прибери одне слово.","empty"));
+ }catch(error){if(current===generation){grid.replaceChildren();byId("count").textContent="";byId("status").textContent=error.message||"Не вдалося завантажити новини."}}
+}
+function stop(){if(!demo)return;playing=false;++run;byId("control").textContent="Повторити";byId("step").textContent="Ручний перегляд демонстраційної добірки."}
+async function play(){
+ const token=++run;playing=true;byId("demoNote").hidden=false;byId("control").textContent="Зупинити";
+ for(const [value,caption] of stages){
+  if(run!==token)return;
+  input.value=value;byId("step").textContent=caption;await update();
+  await new Promise(done=>setTimeout(done,3200));
+ }
+ if(run===token){playing=false;byId("control").textContent="Повторити"}
+}
+byId("control").onclick=()=>playing?stop():play();
+input.addEventListener("input",()=>{if(playing)stop()});
+byId("filter").onsubmit=e=>{e.preventDefault();stop();update()};
+document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{
+ stop();const word=b.textContent.toLowerCase();const terms=input.value.toLowerCase().split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+ input.value=(terms.includes(word)?terms.filter(t=>t!==word):[...terms,word]).join(", ");update();
+});
+if(demo)play();else update();
+</script></body></html>
